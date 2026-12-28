@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.arpit.foodordering.enums.PaymentMethod;
 import com.arpit.foodordering.enums.PaymentStatus;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -37,6 +38,7 @@ public class Payment {
 	
 	@OneToOne
 	@JoinColumn(name = "order_id", unique = true)
+	@JsonIgnore
 	private Order order;
 	
 }

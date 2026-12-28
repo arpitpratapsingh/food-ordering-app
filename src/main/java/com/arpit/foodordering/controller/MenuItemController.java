@@ -24,6 +24,12 @@ public class MenuItemController {
 
 	@Autowired
 	MenuItemService menuItemService;
+
+	@org.springframework.web.bind.annotation.DeleteMapping("/{menuId}")
+	public ResponseEntity<Void> delete(@PathVariable Long menuId) {
+		menuItemService.delete(menuId);
+		return ResponseEntity.noContent().build();
+	}
 	
 	//1. Add item to a restaurant
 	@PostMapping("/restaurant/{restaurantId}")

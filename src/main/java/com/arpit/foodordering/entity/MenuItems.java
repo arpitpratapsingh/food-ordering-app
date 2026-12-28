@@ -35,6 +35,7 @@ public class MenuItems {
 	@JoinColumn(name = "restaurant_id")
 	private Restaurant restaurant;
 
+	@JsonIgnore
 	@OneToMany(mappedBy = "menuItem")
 	private List<OrderItems> orderItems = new ArrayList<>();
 }
