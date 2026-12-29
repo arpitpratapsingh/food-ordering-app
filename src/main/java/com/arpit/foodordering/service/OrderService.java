@@ -2,6 +2,8 @@ package com.arpit.foodordering.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+import com.arpit.foodordering.enums.PaymentStatus;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,17 @@ public class OrderService {
 	@Autowired
 	RestaurantRepository restaurantRepository;
 	
+	@Transactional
+	public ResponseStructure<Order> create(Long customerId) {
+		Order order = new Order();
+		order.setCustomer(customerRepository.findById(customerId)
+				.orElseThrow(() -> new CustomerNotFoundException("Customer not found")));
+		order.setOrderDateTime(LocalDateTime.now());
+		order.setStatus(Status.PENDING);
+		order.setTotalAmount(0.0);
+		return ResponseStructure.of("Order created", orderRepository.save(order));
+	}
+
 	//1. get all orders
 	public ResponseStructure<List<Order>> getAllOrders(){
 		
@@ -39,7 +52,7 @@ public class OrderService {
 		}
 		
 		ResponseStructure<List<Order>> response = new ResponseStructure<>();
-		response.setMessage("Orders retrived successfully");
+		response.setMessage("Orders retrieved successfully");
 		response.setData(orders);
 		
 		return response;
@@ -54,12 +67,11 @@ public class OrderService {
 			throw new CustomerNotFoundException("Customer associated with customer id : "+ customerId +"does not exist");
 		}
 		
-		Customer customer = opt.get();
 		
-		List<Order> orderList = customer.getOrderList();
+		List<Order> orderList = orderRepository.findByCustomer_Id(customerId);
 		
 		ResponseStructure<List<Order>> response = new ResponseStructure<List<Order>>();
-		response.setMessage("Orders retrived successfully");
+		response.setMessage("Orders retrieved successfully");
 		response.setData(orderList);
 		
 		return response;
@@ -82,66 +94,39 @@ public class OrderService {
 		return response;
 	}
 	
-	//4. update order status
-	public ResponseStructure<Order> updateStatus(Long id, Status status){
-		
-		if(status == null) {
-			throw new IllegalArgumentException("Status can not be null");
+	@Transactional
+	public ResponseStructure<Order> updateStatus(Long id, Status status) {
+		Order order = orderRepository.lockById(id)
+				.orElseThrow(() -> new OrderNotFoundException("Order not found"));
+		if (status == null || order.getStatus() == Status.COMPLETED || order.getStatus() == Status.CANCELLED) {
+			throw new IllegalArgumentException("Invalid status or order already closed");
 		}
-		
-		Optional<Order> opt = orderRepository.findById(id);
-		
-		if(opt.isEmpty()) {
-			throw new OrderNotFoundException("No order is assoicated with order id : "+ id);
+		order.getOrderItems().size(); // Load items before the transaction closes.
+		if (status == Status.COMPLETED && (order.getPayment() == null
+				|| order.getPayment().getPaymentStatus() != PaymentStatus.SUCCESS)) {
+			throw new IllegalArgumentException("Complete payment before closing the order");
 		}
-		
-		Order order = opt.get();
+		if (status == Status.CANCELLED) {
+			if (order.getPayment() != null) {
+				if (order.getPayment().getPaymentStatus() == PaymentStatus.SUCCESS) {
+					throw new IllegalArgumentException("Refund the payment before cancelling");
+				}
+				if (order.getPayment().getPaymentStatus() == PaymentStatus.PENDING) {
+					order.getPayment().setPaymentStatus(PaymentStatus.CANCELLED);
+				}
+			}
+		} else if (order.getOrderItems().isEmpty()) {
+			throw new IllegalArgumentException("Add items before processing the order");
+		}
 		order.setStatus(status);
-		
-		Order savedOrder = orderRepository.save(order);
-		
-		ResponseStructure<Order> response = new ResponseStructure<>();
-		response.setMessage("Order status updated successfully");
-		response.setData(savedOrder);;
-		
-		return response;
-		
-		
+		return ResponseStructure.of("Order status updated", order);
 	}
-	
-	//5. cancel order
-	public ResponseStructure<Order> cancelOrder(Long orderId){
-		
-		Optional<Order> opt = orderRepository.findById(orderId);
-		
-		if(opt.isEmpty()) {
-			throw new OrderNotFoundException("Order with order ID : "+orderId+" does not exist");
-		}
-		
-		Order order = opt.get();
-		
-		if (order.getStatus() == Status.COMPLETED) {
-		    throw new IllegalArgumentException("Delivered orders cannot be cancelled");
-		}
 
-		if (order.getStatus() == Status.CANCELLED) {
-		    throw new IllegalArgumentException("Order is already cancelled");
-		}
-		
-		order.setStatus(Status.CANCELLED);
-		
-		Order updatedOrder = orderRepository.save(order);
-		
-		ResponseStructure<Order> response = new ResponseStructure<Order>();
-		
-		response.setMessage("You have successfully cancelled your order");
-		response.setData(updatedOrder);
-		
-		return response;
-		
-		
+	@Transactional
+	public ResponseStructure<Order> cancelOrder(Long id) {
+		return updateStatus(id, Status.CANCELLED);
 	}
-	
+
 	//6. get by status
 	public ResponseStructure<List<Order>> getByStatus(Status status){
 		

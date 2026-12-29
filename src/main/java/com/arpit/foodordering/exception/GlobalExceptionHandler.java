@@ -110,6 +110,19 @@ public class GlobalExceptionHandler {
 		return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
 	}
 	
+	@ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+	public ResponseEntity<ResponseStructure<String>> conflict() {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(ResponseStructure.of("Operation conflicts with existing records", null));
+	}
+
+	@ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+			org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+			org.springframework.web.bind.MissingServletRequestParameterException.class})
+	public ResponseEntity<ResponseStructure<String>> invalidRequest() {
+		return ResponseEntity.badRequest().body(ResponseStructure.of("Invalid request body or parameter", null));
+	}
+
 	//Generic exception
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ResponseStructure<String>> genericException(Exception ex){

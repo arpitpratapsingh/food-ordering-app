@@ -22,7 +22,10 @@ public class CustomerService {
 	//1. Create customer
 	public ResponseStructure<Customer> createCustomer(CustomerDto customerDto){
 		
-		// check whether the email already exists
+		if (customerDto.getContactNumber() != null
+				&& customerRepository.existsByContactNumber(customerDto.getContactNumber())) {
+			throw new DuplicateCustomerException("Contact number already registered");
+		}
 		if(customerRepository.existsByEmail(customerDto.getEmail())){
 			throw new DuplicateCustomerException("Customer already exists with email: "+ customerDto.getEmail());
 		}

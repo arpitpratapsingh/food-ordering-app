@@ -21,6 +21,11 @@ public class MenuItemService {
 	MenuItemsRepository menuItemsRepository;
 	@Autowired
 	RestaurantRepository restaurantRepository;
+
+	public void delete(Long id) {
+		menuItemsRepository.delete(menuItemsRepository.findById(id)
+				.orElseThrow(() -> new MenuItemNotFoundException("Menu item not found")));
+	}
 	
 	public ResponseStructure<MenuItems> addItemsToRestaurant(MenuItemsDto menuItemDto, Long restaurantId){
 		Optional<Restaurant> opt = restaurantRepository.findById(restaurantId);
@@ -31,6 +36,11 @@ public class MenuItemService {
 		
 		Restaurant restaurant = opt.get();
 		
+		if (menuItemDto.getItemName() == null || menuItemDto.getItemName().isBlank()
+				|| menuItemDto.getItemPrice() == null || !Double.isFinite(menuItemDto.getItemPrice())
+				|| menuItemDto.getItemPrice() <= 0) {
+			throw new IllegalArgumentException("Name and positive price required");
+		}
 		MenuItems menuItem = new MenuItems();
 		
 		menuItem.setItemName(menuItemDto.getItemName());
@@ -43,7 +53,7 @@ public class MenuItemService {
 		MenuItems savedItem = menuItemsRepository.save(menuItem);
 		
 		ResponseStructure<MenuItems> response = new ResponseStructure<>();
-		response.setMessage("Menu item adde successfully");
+		response.setMessage("Menu item added successfully");
 		response.setData(savedItem);
 		return response;
 	}
@@ -95,7 +105,7 @@ public class MenuItemService {
 		// update price
 		if(menuItemDto.getItemPrice() != null) {
 			
-			if(menuItemDto.getItemPrice() <= 0) {
+			if(!Double.isFinite(menuItemDto.getItemPrice()) || menuItemDto.getItemPrice() <= 0) {
 				throw new IllegalArgumentException("Item price must be greater than 0");
 			}
 			

@@ -2,6 +2,7 @@ package com.arpit.foodordering.controller;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,11 @@ public class OrderController {
 	OrderService orderService;
 	
 	
+	@PostMapping("/customerId/{customerId}")
+	public ResponseEntity<ResponseStructure<Order>> create(@PathVariable Long customerId) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(orderService.create(customerId));
+	}
+
 	//1. get all orders
 	@GetMapping
 	public ResponseEntity<ResponseStructure<List<Order>>> getAllOrders(){

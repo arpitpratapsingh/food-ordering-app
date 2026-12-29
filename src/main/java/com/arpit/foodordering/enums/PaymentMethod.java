@@ -6,5 +6,6 @@ public enum PaymentMethod {
 	UPI,
 	CARD,
 	NET_BANKING,
-	WALLED
+	WALLET,
+	@Deprecated WALLED
 }
